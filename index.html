@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Métodos Numéricos — Bisección / Newton / Secante</title>
+
+  <!-- 🎨 ESTILO PROFESIONAL -->
+  <style>
+  body {
+    background: linear-gradient(135deg, #6a5af9, #9fd3ff);
+    font-family: "Poppins", sans-serif;
+    margin: 0;
+    padding: 0;
+    color: #222;
+  }
+
+  h1 {
+    text-align: center;
+    padding: 25px;
+    color: white;
+    font-size: 40px;
+    letter-spacing: 1px;
+    text-shadow: 3px 3px 6px #0004;
+  }
+
+  p {
+    text-align: center;
+    color: #fff;
+    font-size: 18px;
+    margin-bottom: 25px;
+    padding: 0 25px;
+  }
+
+  .container {
+    width: 92%;
+    max-width: 950px;
+    margin: auto;
+    background: #ffffffdd;
+    padding: 30px;
+    border-radius: 25px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 0 25px #0003;
+  }
+
+  label {
+    font-weight: bold;
+    color: #4a4a9a;
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  input, select {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    border: 2px solid #6c63ff;
+    outline: none;
+    font-size: 17px;
+    margin-bottom: 15px;
+    background: #eef1ff;
+    transition: 0.3s;
+  }
+
+  input:focus {
+    border-color: #3f38ff;
+    background: #ffffff;
+    box-shadow: 0 0 10px #6c63ff88;
+  }
+
+  button {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    border: none;
+    background: #6c63ff;
+    color: white;
+    cursor: pointer;
+    font-size: 20px;
+    font-weight: bold;
+    margin-top: 10px;
+    transition: 0.25s;
+    box-shadow: 0 6px 15px #0003;
+  }
+
+  button:hover {
+    background: #4f46e5;
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 10px 18px #0004;
+  }
+
+  button:active {
+    transform: scale(0.98);
+  }
+
+  .fila {
+    display: flex;
+    gap: 20px;
+  }
+
+  .fila > div {
+    flex: 1;
+  }
+
+  .metodos {
+    margin-top: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    align-items: center;
+  }
+
+  .resultado {
+    margin-top: 30px;
+    padding: 20px;
+    border-left: 6px solid #6c63ff;
+    background: #eef0ff;
+    border-radius: 15px;
+    box-shadow: 0 0 12px #0002;
+  }
+
+  pre {
+    white-space: pre-wrap;
+    font-size: 16px;
+  }
+  </style>
+</head>
+
+<body>
+
+  <h1>Métodos Numéricos — Bisección / Newton / Secante</h1>
+
+  <p>Ingresa una ecuación en <b>x</b> (usa <code>Math</code> para trig, exp, log).  
+  Ej: <code>x**3 - Math.exp(0.8*x) - 20</code></p>
+
+  <div class="container">
+
+    <label>Función f(x)</label>
+    <input id="expr" type="text" value="x**3 - Math.exp(0.8*x) - 20" />
+
+    <label>Usar derivada numérica en Newton</label>
+    <select id="useNumericDeriv">
+      <option value="true">Sí</option>
+      <option value="false">No, ingresaré f'(x)</option>
+    </select>
+
+    <label>Derivada f'(x) (opcional)</label>
+    <input id="df" type="text" placeholder="Ej: 3*x**2 - 0.8*Math.exp(0.8*x)" />
+
+    <div class="fila">
+      <div>
+        <label>Intervalo xmin</label>
+        <input id="xmin" type="number" step="any" value="0" />
+      </div>
+      <div>
+        <label>Intervalo xmax</label>
+        <input id="xmax" type="number" step="any" value="8" />
+      </div>
+    </div>
+
+    <div class="fila">
+      <div>
+        <label>Tolerancia</label>
+        <input id="tol" type="number" step="any" value="1e-6" />
+      </div>
+      <div>
+        <label>Máx iteraciones</label>
+        <input id="maxiter" type="number" value="60" />
+      </div>
+    </div>
+
+    <div class="fila">
+      <div>
+        <label>Secante: x0</label>
+        <input id="sec_x0" type="number" step="any" value="0" />
+      </div>
+      <div>
+        <label>Secante: x1</label>
+        <input id="sec_x1" type="number" step="any" value="8" />
+      </div>
+    </div>
+
+    <div class="fila">
+      <div>
+        <label>Newton: x0</label>
+        <input id="newton_x0" type="number" step="any" value="1" />
+      </div>
+      <div>
+        <label>Subdivisiones para detectar raíces</label>
+        <input id="scanSteps" type="number" value="200" />
+      </div>
+    </div>
+
+    <div class="metodos">
+      <button id="runAll">Ejecutar para TODOS los intervalos detectados</button>
+      <button id="runSingle">Ejecutar solo métodos seleccionados</button>
+
+      <label><input id="chkB" type="checkbox" checked /> Bisección</label>
+      <label><input id="chkN" type="checkbox" checked /> Newton</label>
+      <label><input id="chkS" type="checkbox" checked /> Secante</label>
+    </div>
+
+    <div class="resultado">
+      <strong>Salida:</strong>
+      <pre id="log">Presiona "Ejecutar"…</pre>
+    </div>
+
+  </div>
+
+  <script>
+    // ---------------- FUNCIONES AUXILIARES ---------------- //
+
+    function makeFunction(expr) {
+      if (!expr.trim()) return null;
+      try {
+        return new Function("x", "with(Math){ return (" + expr + "); }");
+      } catch {
+        return null;
+      }
+    }
+
+    function numericDerivative(f, x) {
+      var h = 1e-6;
+      return (f(x + h) - f(x - h)) / (2 * h);
+    }
+
+    // ---------------- MÉTODOS NUMÉRICOS ---------------- //
+
+    function biseccion(f, a, b, tol, maxIter) {
+      var fa = f(a), fb = f(b);
+      if (fa * fb > 0) return { root: null, it: 0 };
+
+      var c;
+      for (var k = 0; k < maxIter; k++) {
+        c = (a + b) / 2;
+        var fc = f(c);
+
+        if (Math.abs(fc) < tol) return { root: c, it: k + 1 };
+
+        if (fa * fc < 0) { b = c; fb = fc; }
+        else { a = c; fa = fc; }
+      }
+      return { root: c, it: maxIter };
+    }
+
+    function newton(f, df, x0, tol, maxIter) {
+      var x = x0;
+      for (var k = 0; k < maxIter; k++) {
+        var fx = f(x);
+        var dfx = df ? df(x) : numericDerivative(f, x);
+        if (dfx === 0) return { root: null, it: k };
+
+        var x1 = x - fx / dfx;
+        if (Math.abs(x1 - x) < tol) return { root: x1, it: k + 1 };
+        x = x1;
+      }
+      return { root: x, it: maxIter };
+    }
+
+    function secante(f, x0, x1, tol, maxIter) {
+      var f0 = f(x0), f1 = f(x1);
+
+      for (var k = 0; k < maxIter; k++) {
+        if ((f1 - f0) === 0) return { root: null, it: k };
+
+        var x2 = x1 - f1 * (x1 - x0) / (f1 - f0);
+        if (Math.abs(x2 - x1) < tol) return { root: x2, it: k + 1 };
+
+        x0 = x1; f0 = f1;
+        x1 = x2; f1 = f(x1);
+      }
+      return { root: x1, it: maxIter };
+    }
+
+    // --------- DETECCIÓN DE INTERVALOS CON CAMBIO DE SIGNO --------- //
+
+    function detectRootIntervals(f, a, b, steps) {
+      var h = (b - a) / steps;
+      var arr = [];
+      var x1 = a, f1 = f(x1);
+
+      for (var i = 1; i <= steps; i++) {
+        var x2 = a + i * h;
+        var f2 = f(x2);
+
+        if (f1 * f2 <= 0) arr.push([x1, x2]);
+
+        x1 = x2; f1 = f2;
+      }
+      return arr;
+    }
+
+    // ---------------- INTERFAZ ---------------- //
+
+    var log = document.getElementById("log");
+    function clearLog() { log.textContent = ""; }
+    function append(s) { log.textContent += "\n" + s; }
+
+    // ---- Ejecutar TODOS los intervalos ---- //
+    document.getElementById("runAll").onclick = function () {
+      clearLog();
+
+      var expr = document.getElementById("expr").value;
+      var f = makeFunction(expr);
+      if (!f) return append("❌ Error en f(x)");
+
+      var df = null;
+      if (document.getElementById("useNumericDeriv").value === "false") {
+        var dfExpr = document.getElementById("df").value;
+        df = makeFunction(dfExpr);
+      }
+
+      var xmin = +document.getElementById("xmin").value;
+      var xmax = +document.getElementById("xmax").value;
+      var tol = +document.getElementById("tol").value;
+      var maxIter = +document.getElementById("maxiter").value;
+      var steps = +document.getElementById("scanSteps").value;
+
+      append("🔎 Buscando intervalos…");
+      var intervals = detectRootIntervals(f, xmin, xmax, steps);
+
+      if (intervals.length === 0) return append("⚠ No se encontraron cambios de signo.");
+
+      var idx = 1;
+      for (let iv of intervals) {
+        append(`\n=== Raíz ${idx} en [${iv[0]}, ${iv[1]}] ===`);
+
+        var bis = biseccion(f, iv[0], iv[1], tol, maxIter);
+        append("Bisección → " + (bis.root ?? "n/d") + "  (" + bis.it + " iter)");
+
+        var newt = newton(f, df, (iv[0] + iv[1]) / 2, tol, maxIter);
+        append("Newton → " + (newt.root ?? "n/d") + "  (" + newt.it + " iter)");
+
+        var sec = secante(f, iv[0], iv[1], tol, maxIter);
+        append("Secante → " + (sec.root ?? "n/d") + "  (" + sec.it + " iter)");
+
+        idx++;
+      }
+
+      append("\n✔ FIN");
+    };
+
+    // ---- Ejecutar SOLO métodos seleccionados ---- //
+    document.getElementById("runSingle").onclick = function () {
+      clearLog();
+
+      var expr = document.getElementById("expr").value;
+      var f = makeFunction(expr);
+      if (!f) return append("❌ Error en f(x)");
+
+      var df = null;
+      if (document.getElementById("useNumericDeriv").value === "false") {
+        var dfExpr = document.getElementById("df").value;
+        df = makeFunction(dfExpr);
+      }
+
+      var xmin = +document.getElementById("xmin").value;
+      var xmax = +document.getElementById("xmax").value;
+      var tol = +document.getElementById("tol").value;
+      var maxIter = +document.getElementById("maxiter").value;
+
+      append(`Ejecutando en intervalo [${xmin}, ${xmax}]`);
+
+      if (chkB.checked) {
+        var bis = biseccion(f, xmin, xmax, tol, maxIter);
+        append("Bisección → " + (bis.root ?? "n/d") + " (" + bis.it + " iter)");
+      }
+
+      if (chkN.checked) {
+        var x0 = +document.getElementById("newton_x0").value;
+        var newt = newton(f, df, x0, tol, maxIter);
+        append("Newton → " + (newt.root ?? "n/d") + " (" + newt.it + " iter)");
+      }
+
+      if (chkS.checked) {
+        var x0s = +document.getElementById("sec_x0").value;
+        var x1s = +document.getElementById("sec_x1").value;
+        var sec = secante(f, x0s, x1s, tol, maxIter);
+        append("Secante → " + (sec.root ?? "n/d") + " (" + sec.it + " iter)");
+      }
+
+      append("\n✔ FIN");
+    };
+  </script>
+
+</body>
+</html>
